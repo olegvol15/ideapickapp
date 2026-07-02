@@ -1,8 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
+  Copy,
   FlaskConical,
   HelpCircle,
   LayoutDashboard,
@@ -29,12 +31,22 @@ interface ActionPlanSectionProps {
   title: string;
 }
 
+const EASE = [0.16, 1, 0.3, 1] as const;
+const STAGGER = 0.05;
+
 export function ActionPlanSection({
   plan,
   result,
   title,
 }: ActionPlanSectionProps) {
   const router = useRouter();
+  const reduced = useReducedMotion();
+
+  const rowMotion = (index: number) => ({
+    initial: reduced ? false : { opacity: 0, y: 8 },
+    animate: reduced ? undefined : { opacity: 1, y: 0 },
+    transition: { duration: 0.35, delay: index * STAGGER, ease: EASE },
+  });
 
   function handleGenerateWorkspace() {
     const idea = buildIdeaFromValidation(result, title);
@@ -49,6 +61,14 @@ export function ActionPlanSection({
     }
 
     router.push(`/workspace/${ideaId}`);
+  }
+
+  function handleCopyScript() {
+    const script = plan.interviewQuestions
+      .map((question, index) => `${index + 1}. ${question}`)
+      .join('\n');
+    navigator.clipboard.writeText(script);
+    toast.success('Interview script copied');
   }
 
   return (
@@ -77,18 +97,25 @@ export function ActionPlanSection({
             icon={HelpCircle}
             label="Unknowns to close"
             accent="amber"
+            count={plan.unknowns.length}
+            hint="Answer these before you commit"
           />
-          <div className="flex flex-col gap-2">
-            {plan.unknowns.map((unknown) => (
-              <div
+          <ol className="overflow-hidden rounded-xl border border-border bg-card/60 divide-y divide-border/50">
+            {plan.unknowns.map((unknown, index) => (
+              <motion.li
                 key={unknown}
-                className="flex gap-3 rounded-xl border border-border bg-card/60 p-4 text-[15px] leading-relaxed text-foreground/85 transition-colors hover:bg-card"
+                {...rowMotion(index)}
+                className="flex items-start gap-3 p-4 transition-colors hover:bg-amber-400/[0.05]"
               >
-                <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/40" />
-                <span>{unknown}</span>
-              </div>
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400/10 text-[11px] font-bold tabular-nums text-amber-400">
+                  {index + 1}
+                </span>
+                <span className="text-[15px] leading-relaxed text-foreground/85">
+                  {unknown}
+                </span>
+              </motion.li>
             ))}
-          </div>
+          </ol>
         </div>
       )}
 
@@ -98,20 +125,30 @@ export function ActionPlanSection({
             icon={FlaskConical}
             label="Validate before building"
             accent="emerald"
+            count={plan.experiments.length}
+            hint="Cheap tests that de-risk the build"
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            {plan.experiments.map((experiment) => (
-              <div
+            {plan.experiments.map((experiment, index) => (
+              <motion.div
                 key={experiment.title}
-                className="flex flex-col gap-1.5 rounded-xl border border-border bg-card/60 p-4 transition-colors hover:bg-card"
+                {...rowMotion(index)}
+                className="relative flex flex-col gap-1.5 overflow-hidden rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.07] via-card/50 to-card/60 p-5 transition-colors hover:border-emerald-500/35"
               >
-                <p className="text-sm font-semibold text-foreground">
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-500/10 blur-2xl"
+                />
+                <span className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-400/80">
+                  Experiment {String(index + 1).padStart(2, '0')}
+                </span>
+                <p className="text-[15px] font-semibold text-foreground">
                   {experiment.title}
                 </p>
                 <p className="text-sm leading-relaxed text-muted-foreground/80">
                   {experiment.description}
                 </p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -123,20 +160,35 @@ export function ActionPlanSection({
             icon={MessagesSquare}
             label="Talk to customers"
             accent="brand"
-          />
-          <div className="flex flex-col gap-2">
-            {plan.interviewQuestions.map((question) => (
-              <div
-                key={question}
-                className="flex gap-3 rounded-xl border border-border bg-card/60 p-4 text-[15px] leading-relaxed text-foreground/85 transition-colors hover:bg-card"
+            count={plan.interviewQuestions.length}
+            hint="Use this script in your first calls"
+            action={
+              <button
+                type="button"
+                onClick={handleCopyScript}
+                className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                <span className="shrink-0 font-semibold text-muted-foreground/40">
-                  &ldquo;
+                <Copy className="h-3.5 w-3.5" />
+                Copy script
+              </button>
+            }
+          />
+          <ol className="overflow-hidden rounded-xl border border-border bg-card/60 divide-y divide-border/50">
+            {plan.interviewQuestions.map((question, index) => (
+              <motion.li
+                key={question}
+                {...rowMotion(index)}
+                className="flex items-start gap-3.5 p-4 transition-colors hover:bg-brand/[0.04]"
+              >
+                <span className="mt-0.5 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border border-brand/20 bg-brand/10 px-1 text-[10px] font-bold tabular-nums text-brand">
+                  Q{index + 1}
                 </span>
-                <span>{question}</span>
-              </div>
+                <span className="text-[15px] leading-relaxed text-foreground/85">
+                  {question}
+                </span>
+              </motion.li>
             ))}
-          </div>
+          </ol>
           <InterviewSourcesBlock result={result} />
         </div>
       )}
