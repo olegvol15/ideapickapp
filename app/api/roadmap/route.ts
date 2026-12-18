@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import { buildRoadmapMessages } from '@/prompts/roadmap.prompts';
-import { requireAuth, checkRateLimit } from '@/lib/supabase/auth';
-import { roadmapLimiter } from '@/lib/rate-limit';
+import { checkCallerLimits } from '@/lib/supabase/auth';
+import { resolveCaller } from '@/lib/api/caller';
+import { LIMITS } from '@/lib/rate-limit';
 import { validateIdeaSize } from '@/lib/validate-input';
 import { IdeaSchema, RoadmapGraphSchema } from '@/lib/schemas';
 import { withErrorHandling } from '@/lib/errors/api-handler';
@@ -11,8 +12,7 @@ import type { Idea } from '@/types';
 import type { RoadmapGraph } from '@/types/roadmap.types';
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
-  const user = await requireAuth();
-  await checkRateLimit(roadmapLimiter, user.id);
+  const caller = await resolveCaller(req);
 
   let idea: Idea;
   try {
@@ -26,9 +26,10 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   }
 
   validateIdeaSize(idea);
+  await checkCallerLimits(caller, LIMITS.roadmap);
 
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages: buildRoadmapMessages(idea),
     temperature: 0.6,
     max_tokens: 2000,

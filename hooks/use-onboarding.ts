@@ -44,7 +44,7 @@ export function useOnboarding() {
       store.goToCarousel(0);
       store.setPhase('explore-results');
     },
-    onError: (_err, _vars, _ctx) => {
+    onError: () => {
       if (store.exploreIdeas.length) {
         store.setPhase('explore-results');
       } else {

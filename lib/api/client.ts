@@ -50,6 +50,20 @@ api.interceptors.response.use(
 
       case 401: {
         const supabase = createClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session) {
+          toast.error('Sign in to use this feature.', {
+            action: {
+              label: 'Sign in',
+              onClick: () => {
+                window.location.href = '/auth';
+              },
+            },
+          });
+          break;
+        }
         await supabase.auth.signOut();
         toast.error('Session expired. Please sign in again.', {
           duration: Infinity,

@@ -1,4 +1,4 @@
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import { buildExploreIdeasMessages } from '@/prompts/explore-ideas.prompts';
 import { ExploreResultSchema } from '@/lib/schemas';
 import type { ExploreIdea } from '@/lib/schemas';
@@ -10,7 +10,7 @@ export async function runExploreIdeas(
   previousIdeas?: string[],
 ): Promise<ExploreIdea[]> {
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages: buildExploreIdeasMessages(interest, constraints, previousIdeas),
     temperature: 0.7,
     max_tokens: 1200,

@@ -1,4 +1,4 @@
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import {
   buildIdeaAssessmentMessages,
   buildPainQueryMessages,
@@ -58,7 +58,7 @@ async function clusterPainQuotes(
   correction?: string
 ): Promise<ThemeClusterLLM | null> {
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages: buildThemeClusterMessages(problemStatement, pool, correction),
     temperature: 0.4,
     max_tokens: 3500,
@@ -175,7 +175,7 @@ async function generatePainQueries(
   params: PainEvidenceParams
 ): Promise<PainQueryResponse> {
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages: buildPainQueryMessages(
       params.description,
       params.productType,
@@ -214,7 +214,7 @@ async function generateIdeaAssessment(
       Boolean(params.audience?.trim())
     );
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: AI_MODEL,
       messages: buildIdeaAssessmentMessages({
         description: params.description,
         productType: params.productType,

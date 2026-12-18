@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { openai } from '@/lib/openai';
-import { requireAuth, checkRateLimit } from '@/lib/supabase/auth';
-import { refineLimiter } from '@/lib/rate-limit';
+import { openai, AI_MODEL } from '@/lib/openai';
+import { checkCallerLimits } from '@/lib/supabase/auth';
+import { resolveCaller } from '@/lib/api/caller';
+import { LIMITS } from '@/lib/rate-limit';
 import { withErrorHandling } from '@/lib/errors/api-handler';
 import { AppError } from '@/lib/errors/app-error';
 import { buildContentMessages } from '@/prompts/content.prompts';
@@ -20,8 +21,7 @@ const BodySchema = z.object({
 });
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
-  const user = await requireAuth();
-  await checkRateLimit(refineLimiter, user.id);
+  const caller = await resolveCaller(req);
 
   let body: z.infer<typeof BodySchema>;
   try {
@@ -29,12 +29,13 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   } catch {
     throw AppError.validation('Invalid request body');
   }
+  await checkCallerLimits(caller, LIMITS.content);
 
   const { type, goal, idea, stepContext } = body;
   const maxTokens = type === 'tweet' ? 150 : 500;
 
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     temperature: 0.7,
     max_tokens: maxTokens,
     messages: buildContentMessages(type, idea, goal, stepContext),

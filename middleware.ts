@@ -23,6 +23,20 @@ function buildCsp(nonce: string): string {
   ].join('; ');
 }
 
+const MAX_BODY_BYTES = 100 * 1024;
+const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+
+// Handlers on these routes accept guests and apply per-IP limits themselves.
+const PUBLIC_API_ROUTES = new Set([
+  '/api/generate',
+  '/api/validate',
+  '/api/refine',
+  '/api/roadmap',
+  '/api/roadmap/expand',
+  '/api/content',
+  '/api/health',
+]);
+
 export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
 
@@ -62,13 +76,19 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const { pathname } = request.nextUrl;
   const isApiRoute =
-    request.nextUrl.pathname.startsWith('/api/') &&
-    !request.nextUrl.pathname.startsWith('/api/auth/');
+    pathname.startsWith('/api/') && !pathname.startsWith('/api/auth/');
 
-  if (isApiRoute) {
-    const contentLength = Number(request.headers.get('content-length') ?? 0);
-    if (contentLength > 100 * 1024) {
+  if (isApiRoute && BODY_METHODS.has(request.method)) {
+    const declared = Number(request.headers.get('content-length') ?? NaN);
+    if (!Number.isFinite(declared)) {
+      return NextResponse.json(
+        { error: 'Content-Length required' },
+        { status: 411 }
+      );
+    }
+    if (declared > MAX_BODY_BYTES) {
       return NextResponse.json(
         { error: 'Request body too large' },
         { status: 413 }
@@ -76,7 +96,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (!user && isApiRoute) {
+  if (!user && isApiRoute && !PUBLIC_API_ROUTES.has(pathname)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useRoadmapStore } from '@/stores/roadmap.store';
-import type { RoadmapNode, RoadmapNodeType } from '@/types/roadmap.types';
+import type { RoadmapNode } from '@/types/roadmap.types';
 
 interface CreateNodeDialogProps {
   open: boolean;

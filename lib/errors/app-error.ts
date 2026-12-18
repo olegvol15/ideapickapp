@@ -54,11 +54,14 @@ export class AppError extends Error {
     return new AppError(message, 404, ErrorCode.NOT_FOUND);
   }
 
-  static rateLimit(retryAfterMs?: number): AppError {
+  static rateLimit(
+    retryAfterMs?: number,
+    message = 'Rate limit exceeded. Try again later.'
+  ): AppError {
     const retryAfterSec =
       retryAfterMs != null ? Math.ceil(retryAfterMs / 1000) : undefined;
     return new AppError(
-      'Rate limit exceeded. Try again later.',
+      message,
       429,
       ErrorCode.RATE_LIMITED,
       {

@@ -46,7 +46,8 @@ interface WorkspaceStore extends PersistedWorkspace {
     ideaId: string,
     tasks: WorkspaceTask[],
     content: ContentItem[],
-    idea: Idea
+    idea: Idea,
+    title?: string
   ) => void;
 }
 
@@ -147,12 +148,12 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
           },
         })),
 
-      hydrateWorkspace: (ideaId, tasks, content, idea) =>
+      hydrateWorkspace: (ideaId, tasks, content, idea, title) =>
         set((s) => ({
           todos: { ...s.todos, [ideaId]: tasks },
           contentItems: { ...s.contentItems, [ideaId]: content },
           workspaceIdeas: { ...s.workspaceIdeas, [ideaId]: idea },
-          workspaceTitles: { ...s.workspaceTitles, [ideaId]: idea.title },
+          workspaceTitles: { ...s.workspaceTitles, [ideaId]: title ?? idea.title },
         })),
     }),
     {

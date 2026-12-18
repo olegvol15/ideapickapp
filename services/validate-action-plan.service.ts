@@ -1,4 +1,4 @@
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import { buildActionPlanMessages } from '@/prompts/validate.prompts';
 import { ActionPlanLLMSchema } from '@/lib/schemas';
 import type { ActionPlan, PainEvidenceResult } from '@/lib/schemas';
@@ -25,7 +25,7 @@ export async function generateActionPlan(
       Boolean(params.audience?.trim())
     );
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: AI_MODEL,
       messages: buildActionPlanMessages({
         description: params.description,
         productType: params.productType,

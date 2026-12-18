@@ -56,16 +56,25 @@ export function CreateTaskDialog({
   const [status, setStatus] = useState<TaskStatus>(defaultStatus);
   const [dueDate, setDueDate] = useState('');
 
+  const [seededFor, setSeededFor] = useState<{
+    initialTask: typeof initialTask;
+    defaultStatus: TaskStatus;
+  } | null>(null);
+
   // Seed / reset fields every time the dialog opens
-  useEffect(() => {
-    if (!open) return;
+  if (open && (seededFor?.initialTask !== initialTask || seededFor?.defaultStatus !== defaultStatus)) {
+    setSeededFor({ initialTask, defaultStatus });
     setTitle(initialTask?.title ?? '');
     setDescription(initialTask?.description ?? '');
     setPriority(initialTask?.priority ?? 'medium');
     setStatus(initialTask?.status ?? defaultStatus);
     setDueDate(initialTask?.dueDate ?? '');
-    requestAnimationFrame(() => titleRef.current?.focus());
-  }, [open, initialTask, defaultStatus]);
+  }
+  if (!open && seededFor) setSeededFor(null);
+
+  useEffect(() => {
+    if (open) requestAnimationFrame(() => titleRef.current?.focus());
+  }, [open]);
 
   function handleOpenChange(next: boolean) {
     onOpenChange(next);

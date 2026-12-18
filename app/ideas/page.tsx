@@ -90,7 +90,7 @@ export default function IdeasPage() {
 
             {savedIdeas.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-sm text-muted-foreground">
-                Save ideas from the generator and they'll appear here.
+                Save ideas from the generator and they&apos;ll appear here.
               </div>
             ) : (
               <AnimatePresence mode="popLayout">

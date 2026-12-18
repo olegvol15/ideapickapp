@@ -1,4 +1,6 @@
+import { logger } from '@/lib/logger';
 import type { Competitor } from '@/types';
+import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 
 const TAVILY_URL = 'https://api.tavily.com/search';
 
@@ -170,6 +172,7 @@ async function searchWithType(
   try {
     const res = await fetch(TAVILY_URL, {
       method: 'POST',
+      signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         api_key: key,
@@ -181,7 +184,10 @@ async function searchWithType(
       }),
     });
 
-    if (!res.ok) return [];
+    if (!res.ok) {
+      logger.warn({ status: res.status }, 'Tavily search failed');
+      return [];
+    }
 
     const data = await res.json();
     const normalized: Competitor[] = (data.results ?? []).map(

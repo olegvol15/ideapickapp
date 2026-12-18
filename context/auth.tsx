@@ -1,9 +1,10 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import { isAuthSessionMissingError, type User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { useResearchStore } from '@/stores/research.store';
+import { syncLocalDataOwner } from '@/services/local-user-data.service';
 import { saveGeneration } from '@/services/db/generation.db';
 
 interface AuthResult {
@@ -31,7 +32,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (data.user) syncLocalDataOwner(data.user.id);
+      else if (isAuthSessionMissingError(error)) syncLocalDataOwner(null);
       setUser(data.user);
       setLoading(false);
     });
@@ -40,6 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       const newUser = session?.user ?? null;
+      if (event !== 'INITIAL_SESSION') syncLocalDataOwner(newUser?.id ?? null);
       setUser(newUser);
 
       if (event === 'SIGNED_IN' && newUser) {

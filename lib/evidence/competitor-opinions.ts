@@ -1,3 +1,5 @@
+import { logger } from '@/lib/logger';
+import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 import {
   fetchAppStoreApps,
   fetchAppStoreReviews,
@@ -103,6 +105,7 @@ async function collectWebOpinions(name: string): Promise<OpinionMaterial[]> {
   try {
     const res = await fetch(TAVILY_URL, {
       method: 'POST',
+      signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         api_key: key,
@@ -113,7 +116,10 @@ async function collectWebOpinions(name: string): Promise<OpinionMaterial[]> {
         include_raw_content: false,
       }),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      logger.warn({ status: res.status }, 'Tavily search failed');
+      return [];
+    }
 
     const data = await res.json();
     const results: Array<{ url: string; content: string }> =

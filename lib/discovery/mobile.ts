@@ -1,4 +1,6 @@
+import { logger } from '@/lib/logger';
 import type { Competitor } from '@/types';
+import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 
 const TAVILY_URL = 'https://api.tavily.com/search';
 
@@ -51,7 +53,8 @@ async function fetchReviewsFromStorefront(
 ): Promise<AppStoreReview[]> {
   try {
     const res = await fetch(
-      `https://itunes.apple.com/${country}/rss/customerreviews/id=${trackId}/sortBy=mostHelpful/json`
+      `https://itunes.apple.com/${country}/rss/customerreviews/id=${trackId}/sortBy=mostHelpful/json`,
+      { signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS) }
     );
     if (!res.ok) return [];
     const data = await res.json();
@@ -97,7 +100,8 @@ export async function fetchAppStoreApps(
   const term = encodeURIComponent(coreSearchTerm(query));
   try {
     const res = await fetch(
-      `https://itunes.apple.com/search?term=${term}&entity=software&limit=${limit}&country=us`
+      `https://itunes.apple.com/search?term=${term}&entity=software&limit=${limit}&country=us`,
+      { signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS) }
     );
     if (!res.ok) return [];
     const data = await res.json();
@@ -210,6 +214,7 @@ export async function searchGooglePlay(query: string): Promise<Competitor[]> {
   try {
     const res = await fetch(TAVILY_URL, {
       method: 'POST',
+      signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         api_key: key,
@@ -220,7 +225,10 @@ export async function searchGooglePlay(query: string): Promise<Competitor[]> {
         include_raw_content: false,
       }),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      logger.warn({ status: res.status }, 'Tavily search failed');
+      return [];
+    }
 
     const data = await res.json();
     return (data.results ?? [])

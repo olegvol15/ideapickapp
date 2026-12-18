@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { History, Loader2, Search, X } from 'lucide-react';
@@ -30,12 +30,17 @@ type Tab = 'validations' | 'brainstorms';
 export default function HistoryPage() {
   const { user, loading } = useAuth();
   const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<Tab>('validations');
+  const tabParam = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<Tab>(
+    tabParam === 'brainstorms' ? 'brainstorms' : 'validations'
+  );
+  const [prevTabParam, setPrevTabParam] = useState(tabParam);
   const [query, setQuery] = useState('');
 
-  useEffect(() => {
-    if (searchParams.get('tab') === 'brainstorms') setActiveTab('brainstorms');
-  }, [searchParams]);
+  if (tabParam !== prevTabParam) {
+    setPrevTabParam(tabParam);
+    if (tabParam === 'brainstorms') setActiveTab('brainstorms');
+  }
 
   // Validations data
   const { data: dbValidations, isLoading: validationsLoading } =

@@ -56,6 +56,9 @@ cp .env.example .env.local
 | `UPSTASH_REDIS_REST_URL` | Yes | Upstash Redis endpoint used by every AI route's limiter. |
 | `UPSTASH_REDIS_REST_TOKEN` | Yes | Upstash Redis REST credential. |
 | `TAVILY_API_KEY` | Recommended | Enables web discovery. Some discovery paths degrade to empty evidence when omitted. |
+| `OPENAI_MODEL` | No | OpenAI model for every AI call. Defaults to `gpt-4o-mini`. |
+| `GUEST_DAILY_BUDGET` | No | Total AI calls per day shared by all signed-out visitors. Defaults to 40. |
+| `CRON_SECRET` | Production | Bearer secret Vercel Cron sends to `/api/health`, which keeps the free Supabase project from pausing. |
 | `NEXT_PUBLIC_API_URL` | No | API base URL. Leave empty to use the app's same-origin `/api` routes. |
 | `SUPABASE_SERVICE_ROLE_KEY` | No | Reserved for the server-only admin client; current application flows do not call it. |
 
@@ -80,7 +83,7 @@ If Google sign-in is needed, enable the Google provider in Supabase Auth and add
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The current middleware requires an authenticated Supabase session for application API routes, including idea generation.
+Open [http://localhost:3000](http://localhost:3000). Signed-out visitors can brainstorm, validate, refine, build roadmaps and draft content in demo mode, limited per IP and by a shared daily budget. Signing in raises the limits and saves history and workspaces. Onboarding still requires an account.
 
 ## Commands
 
@@ -114,5 +117,5 @@ The intended dependency direction is UI → hooks/context → services → exter
 - AI endpoints validate both incoming requests and structured model output.
 - `/api/generate` and `/api/validate` return newline-delimited JSON so the UI can show progress before the final result arrives.
 - Browser database operations use the Supabase anonymous client plus the authenticated session; RLS restricts rows to their owner.
-- Guest-oriented local state exists in parts of the UI, but middleware currently blocks unauthenticated API calls. Treat authenticated use as the supported development path.
+- Guest data lives in browser storage and carries into the first sign-in. It is cleared when a different account signs in or the user signs out.
 - Do not commit generated credentials or `.env.local`.

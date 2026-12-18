@@ -58,7 +58,7 @@ The root provider tree supplies TanStack Query, Supabase authentication, theme s
 7. OpenAI analyzes the landscape and produces market context, gaps, and three ideas. Zod validates the structured output.
 8. The route emits `done` or `error`; the client updates Zustand and saves successful signed-in generations to Supabase.
 
-Although the route contains an IP-based guest limiter, middleware currently rejects all unauthenticated application API requests before the handler runs. Authenticated generation is therefore the effective runtime behavior.
+Signed-out visitors can generate too. `resolveCaller` (`lib/api/caller.ts`) keys guests by IP, and `checkCallerLimits` charges them to per-IP daily limits plus one shared daily guest budget.
 
 ### Evidence validation
 
@@ -83,7 +83,7 @@ Onboarding is an authenticated multi-phase flow. It gathers intent, interests, a
 
 ## API routes
 
-All application API routes accept `POST` requests. Middleware currently requires a valid Supabase session for every route under `/api/` except paths under `/api/auth/`. Individual handlers generally repeat authentication so their authorization boundary remains explicit.
+Application API routes accept `POST` requests, except the cron-only `GET /api/health`. `/api/generate`, `/api/validate`, `/api/refine`, `/api/roadmap`, `/api/roadmap/expand` and `/api/content` accept guests; middleware requires a Supabase session for every other route under `/api/` except `/api/auth/`. Body-carrying requests must declare `Content-Length`; anything over 100 KiB gets `413`.
 
 | Route | Response | Purpose |
 | --- | --- | --- |
@@ -95,10 +95,11 @@ All application API routes accept `POST` requests. Middleware currently requires
 | `/api/content` | JSON | Generate a tweet or Reddit draft for a workspace. |
 | `/api/explore-ideas` | JSON | Produce onboarding ideas from interests and constraints. |
 | `/api/quick-validate` | JSON | Produce a lightweight onboarding validation. |
+| `/api/health` (GET) | JSON | Daily Vercel Cron ping with `CRON_SECRET`; runs one database query so Supabase does not pause. |
 
 Request validation uses Zod schemas or the bounded validators in `lib/validate-input.ts`. Structured OpenAI responses are parsed as JSON and validated before being returned. Expected failures use the `AppError` model; streamed endpoints serialize failures as terminal `error` events because HTTP headers have already been sent.
 
-Upstash sliding-window limits are scoped by user ID. Generation and full validation have both hourly and daily limits; other operations have per-hour limits.
+Upstash sliding-window limits are defined per route in `LIMITS` (`lib/rate-limit.ts`): signed-in callers are keyed by user ID with hourly (and for generation and validation, daily) windows; guests are keyed by IP with daily windows and also draw from a shared daily guest budget. Every window is checked before any is consumed, and limits are applied only after the request body validates.
 
 ## State and persistence
 

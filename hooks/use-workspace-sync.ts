@@ -19,8 +19,10 @@ export function useWorkspaceSync(
   const hydrateWorkspace = useWorkspaceStore((s) => s.hydrateWorkspace);
 
   const readyToSaveRef = useRef(false);
-  const skipNextSaveRef = useRef(false);
+  const hydratingRef = useRef(false);
+  const editedBeforeLoadRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSaveRef = useRef<Parameters<typeof upsertWorkspace>[0] | null>(null);
   const prevSnapshotRef = useRef<WorkspaceSnapshot>({
     tasks: undefined,
     content: undefined,
@@ -36,15 +38,38 @@ export function useWorkspaceSync(
     const rawTasks = s.todos[ideaId];
     const rawContent = s.contentItems[ideaId];
 
+    // Zustand notifies subscribers synchronously, so the flag covers exactly the
+    // hydration write and never swallows a later user edit.
+    const hydrateWithoutSave = (...args: Parameters<typeof hydrateWorkspace>) => {
+      hydratingRef.current = true;
+      try {
+        hydrateWorkspace(...args);
+      } finally {
+        hydratingRef.current = false;
+      }
+    };
+
+    // The DB copy wins so a stale local copy on another device can't overwrite it,
+    // unless the user already edited this workspace while the fetch was pending.
     if (remote) {
-      const localEmpty = !rawTasks?.length && !rawContent?.length;
-      if (localEmpty) {
-        readyToSaveRef.current = true;
-        skipNextSaveRef.current = true;
-        hydrateWorkspace(ideaId, remote.tasks_json, remote.content_json, remote.idea_json);
+      readyToSaveRef.current = true;
+      if (editedBeforeLoadRef.current) {
+        upsertWorkspace({
+          slug: ideaId,
+          title: s.workspaceTitles[ideaId] ?? remote.title,
+          idea,
+          tasks: rawTasks ?? [],
+          content: rawContent ?? [],
+        });
         return;
       }
-      readyToSaveRef.current = true;
+      hydrateWithoutSave(
+        ideaId,
+        remote.tasks_json,
+        remote.content_json,
+        remote.idea_json,
+        remote.title
+      );
       return;
     }
 
@@ -52,19 +77,22 @@ export function useWorkspaceSync(
     const tasks = rawTasks ?? [];
     const content = rawContent ?? [];
     readyToSaveRef.current = true;
-    skipNextSaveRef.current = true;
-    hydrateWorkspace(ideaId, tasks, content, idea);
+    hydrateWithoutSave(ideaId, tasks, content, idea);
     upsertWorkspace({ slug: ideaId, title: idea.title, idea, tasks, content });
   }, [userId, idea, remote, ideaId, hydrateWorkspace, upsertWorkspace]);
 
   // Debounced save on workspace changes — effect is cleanup-only (subscribe/unsubscribe).
   useEffect(() => {
     if (!userId || !idea) return;
+    const initial = useWorkspaceStore.getState();
+    prevSnapshotRef.current = {
+      tasks: initial.todos[ideaId],
+      content: initial.contentItems[ideaId],
+      title: initial.workspaceTitles[ideaId],
+    };
+
     const unsubscribe = useWorkspaceStore.subscribe(() => {
-      if (!readyToSaveRef.current || skipNextSaveRef.current) {
-        skipNextSaveRef.current = false;
-        return;
-      }
+      if (hydratingRef.current) return;
       const s = useWorkspaceStore.getState();
       const tasks = s.todos[ideaId];
       const content = s.contentItems[ideaId];
@@ -74,20 +102,36 @@ export function useWorkspaceSync(
       if (tasks === prev.tasks && content === prev.content && title === prev.title) return;
       prevSnapshotRef.current = { tasks, content, title };
 
+      if (!readyToSaveRef.current) {
+        if (tasks !== prev.tasks || content !== prev.content) {
+          editedBeforeLoadRef.current = true;
+        }
+        return;
+      }
+
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => {
-        upsertWorkspace({
-          slug: ideaId,
-          title: title ?? idea.title,
-          idea,
-          tasks: tasks ?? [],
-          content: content ?? [],
-        });
-      }, 800);
+      pendingSaveRef.current = {
+        slug: ideaId,
+        title: title ?? idea.title,
+        idea,
+        tasks: tasks ?? [],
+        content: content ?? [],
+      };
+      saveTimerRef.current = setTimeout(flushPendingSave, 800);
     });
+
+    function flushPendingSave() {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      const pending = pendingSaveRef.current;
+      pendingSaveRef.current = null;
+      if (pending) upsertWorkspace(pending);
+    }
+
+    // Leaving within the debounce window must still save the last edit.
     return () => {
       unsubscribe();
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      flushPendingSave();
     };
   }, [userId, ideaId, idea, upsertWorkspace]);
 }

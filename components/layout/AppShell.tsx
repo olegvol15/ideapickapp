@@ -1,6 +1,7 @@
 'use client';
 
 import { AppSidebar } from '@/components/layout/AppSidebar';
+import { DemoBanner } from '@/components/layout/DemoBanner';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -16,7 +17,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
       <SidebarProvider className="relative">
         <AppSidebar />
-        <SidebarInset>{children}</SidebarInset>
+        <SidebarInset>
+          <DemoBanner />
+          {children}
+        </SidebarInset>
       </SidebarProvider>
     </div>
   );

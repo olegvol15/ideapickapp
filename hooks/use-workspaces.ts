@@ -7,6 +7,7 @@ import {
   upsertWorkspaceToDB,
   deleteWorkspaceFromDB,
   renameWorkspaceInDB,
+  type WorkspaceRow,
 } from '@/services/db/workspace.db';
 import { workspaceKeys } from '@/lib/api-keys';
 import type { Idea } from '@/types';
@@ -46,6 +47,22 @@ export function useUpsertWorkspace(userId: string | undefined) {
       if (!userId) return Promise.resolve();
       return upsertWorkspaceToDB({ userId, ...params });
     },
+    // Reopening the workspace before this save lands must hydrate from the new
+    // values, not the cached pre-save row.
+    onMutate: (vars) => {
+      if (!userId) return;
+      queryClient.setQueryData<WorkspaceRow | null>(
+        workspaceKeys.bySlug(userId, vars.slug),
+        (row) =>
+          row && {
+            ...row,
+            title: vars.title,
+            idea_json: vars.idea,
+            tasks_json: vars.tasks,
+            content_json: vars.content,
+          }
+      );
+    },
     onSuccess: (_data, vars) => {
       if (!userId) return;
       queryClient.invalidateQueries({ queryKey: workspaceKeys.all(userId) });
@@ -62,6 +79,15 @@ export function useRenameWorkspace(userId: string | undefined) {
     mutationFn: ({ slug, title }: { slug: string; title: string }) => {
       if (!userId) return Promise.resolve();
       return renameWorkspaceInDB(userId, slug, title);
+    },
+    // The workspace page hydrates from this cached row, so it must carry the new
+    // title before the rename's refetch arrives.
+    onMutate: ({ slug, title }) => {
+      if (!userId) return;
+      queryClient.setQueryData<WorkspaceRow | null>(
+        workspaceKeys.bySlug(userId, slug),
+        (row) => row && { ...row, title }
+      );
     },
     onSuccess: () => {
       if (userId)

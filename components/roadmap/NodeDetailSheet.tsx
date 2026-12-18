@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -54,11 +54,13 @@ export function NodeDetailSheet({ onStatusChange, onDelete, onUpdate }: NodeDeta
   const [editLabel, setEditLabel] = useState('');
   const [editDesc, setEditDesc] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [prevNodeId, setPrevNodeId] = useState(selectedNodeId);
 
-  useEffect(() => {
+  if (selectedNodeId !== prevNodeId) {
+    setPrevNodeId(selectedNodeId);
     setEditing(false);
     setConfirmDelete(false);
-  }, [selectedNodeId]);
+  }
 
   function enterEdit() {
     if (!node) return;
