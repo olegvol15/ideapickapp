@@ -20,6 +20,7 @@ export function useWorkspaceSync(
 
   const readyToSaveRef = useRef(false);
   const hydratingRef = useRef(false);
+  const editedBeforeLoadRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSaveRef = useRef<Parameters<typeof upsertWorkspace>[0] | null>(null);
   const prevSnapshotRef = useRef<WorkspaceSnapshot>({
@@ -48,9 +49,20 @@ export function useWorkspaceSync(
       }
     };
 
-    // The DB copy wins so a stale local copy on another device can't overwrite it.
+    // The DB copy wins so a stale local copy on another device can't overwrite it,
+    // unless the user already edited this workspace while the fetch was pending.
     if (remote) {
       readyToSaveRef.current = true;
+      if (editedBeforeLoadRef.current) {
+        upsertWorkspace({
+          slug: ideaId,
+          title: s.workspaceTitles[ideaId] ?? remote.title,
+          idea,
+          tasks: rawTasks ?? [],
+          content: rawContent ?? [],
+        });
+        return;
+      }
       hydrateWithoutSave(
         ideaId,
         remote.tasks_json,
@@ -72,8 +84,15 @@ export function useWorkspaceSync(
   // Debounced save on workspace changes — effect is cleanup-only (subscribe/unsubscribe).
   useEffect(() => {
     if (!userId || !idea) return;
+    const initial = useWorkspaceStore.getState();
+    prevSnapshotRef.current = {
+      tasks: initial.todos[ideaId],
+      content: initial.contentItems[ideaId],
+      title: initial.workspaceTitles[ideaId],
+    };
+
     const unsubscribe = useWorkspaceStore.subscribe(() => {
-      if (!readyToSaveRef.current || hydratingRef.current) return;
+      if (hydratingRef.current) return;
       const s = useWorkspaceStore.getState();
       const tasks = s.todos[ideaId];
       const content = s.contentItems[ideaId];
@@ -82,6 +101,13 @@ export function useWorkspaceSync(
       const prev = prevSnapshotRef.current;
       if (tasks === prev.tasks && content === prev.content && title === prev.title) return;
       prevSnapshotRef.current = { tasks, content, title };
+
+      if (!readyToSaveRef.current) {
+        if (tasks !== prev.tasks || content !== prev.content) {
+          editedBeforeLoadRef.current = true;
+        }
+        return;
+      }
 
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       pendingSaveRef.current = {
