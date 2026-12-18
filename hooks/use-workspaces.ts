@@ -80,6 +80,15 @@ export function useRenameWorkspace(userId: string | undefined) {
       if (!userId) return Promise.resolve();
       return renameWorkspaceInDB(userId, slug, title);
     },
+    // The workspace page hydrates from this cached row, so it must carry the new
+    // title before the rename's refetch arrives.
+    onMutate: ({ slug, title }) => {
+      if (!userId) return;
+      queryClient.setQueryData<WorkspaceRow | null>(
+        workspaceKeys.bySlug(userId, slug),
+        (row) => row && { ...row, title }
+      );
+    },
     onSuccess: () => {
       if (userId)
         queryClient.invalidateQueries({ queryKey: workspaceKeys.all(userId) });
