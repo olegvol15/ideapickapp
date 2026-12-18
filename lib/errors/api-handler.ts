@@ -17,6 +17,17 @@ function errorResponse(err: AppError): NextResponse {
   );
 }
 
+export function toErrorResponse(err: unknown, req: NextRequest): NextResponse {
+  if (err instanceof AppError) {
+    if (err.statusCode >= 500) {
+      logger.error({ err, url: req.url }, err.message);
+    }
+    return errorResponse(err);
+  }
+  logger.error({ err, url: req.url }, 'Unhandled error');
+  return errorResponse(AppError.internal());
+}
+
 export function withErrorHandling(
   handler: (req: NextRequest) => Promise<NextResponse>
 ) {
@@ -24,14 +35,7 @@ export function withErrorHandling(
     try {
       return await handler(req);
     } catch (err) {
-      if (err instanceof AppError) {
-        if (err.statusCode >= 500) {
-          logger.error({ err, url: req.url }, err.message);
-        }
-        return errorResponse(err);
-      }
-      logger.error({ err, url: req.url }, 'Unhandled error');
-      return errorResponse(AppError.internal());
+      return toErrorResponse(err, req);
     }
   };
 }

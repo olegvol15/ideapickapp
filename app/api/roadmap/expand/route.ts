@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import { buildExpandMessages } from '@/prompts/roadmap.prompts';
-import { requireAuth, checkRateLimit } from '@/lib/supabase/auth';
-import { expandLimiter } from '@/lib/rate-limit';
+import { checkCallerLimits } from '@/lib/supabase/auth';
+import { resolveCaller } from '@/lib/api/caller';
+import { LIMITS } from '@/lib/rate-limit';
 import { validateExpandInput } from '@/lib/validate-input';
 import { RoadmapGraphSchema } from '@/lib/schemas';
 import { withErrorHandling } from '@/lib/errors/api-handler';
@@ -10,8 +11,7 @@ import { AppError } from '@/lib/errors/app-error';
 import type { ExpandRequest, RoadmapGraph } from '@/types/roadmap.types';
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
-  const user = await requireAuth();
-  await checkRateLimit(expandLimiter, user.id);
+  const caller = await resolveCaller(req);
 
   let body: ExpandRequest;
   try {
@@ -27,9 +27,10 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
   }
 
   validateExpandInput(ideaTitle, ideaPitch, nodeId, nodeLabel, parentPath);
+  await checkCallerLimits(caller, LIMITS.expand);
 
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages: buildExpandMessages(
       ideaTitle,
       ideaPitch,

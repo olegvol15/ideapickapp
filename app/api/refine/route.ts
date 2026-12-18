@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import { buildRefineMessages } from '@/prompts/refine.prompts';
-import { requireAuth, checkRateLimit } from '@/lib/supabase/auth';
-import { refineLimiter } from '@/lib/rate-limit';
+import { checkCallerLimits } from '@/lib/supabase/auth';
+import { resolveCaller } from '@/lib/api/caller';
+import { LIMITS } from '@/lib/rate-limit';
 import { validateInstruction, validateIdeaSize } from '@/lib/validate-input';
 import { IdeaSchema } from '@/lib/schemas';
 import { withErrorHandling } from '@/lib/errors/api-handler';
@@ -10,8 +11,7 @@ import { AppError } from '@/lib/errors/app-error';
 import type { Idea } from '@/types';
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
-  const user = await requireAuth();
-  await checkRateLimit(refineLimiter, user.id);
+  const caller = await resolveCaller(req);
 
   let idea: Idea;
   let instruction: string;
@@ -34,9 +34,10 @@ export const POST = withErrorHandling(async (req: NextRequest) => {
 
   validateInstruction(instruction);
   validateIdeaSize(idea);
+  await checkCallerLimits(caller, LIMITS.refine);
 
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     temperature: 0.6,
     max_tokens: 1500,
     response_format: { type: 'json_object' },
