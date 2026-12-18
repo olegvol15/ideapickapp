@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 import type { Competitor } from '@/types';
 import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 
@@ -183,7 +184,10 @@ async function searchWithType(
       }),
     });
 
-    if (!res.ok) return [];
+    if (!res.ok) {
+      logger.warn({ status: res.status }, 'Tavily search failed');
+      return [];
+    }
 
     const data = await res.json();
     const normalized: Competitor[] = (data.results ?? []).map(

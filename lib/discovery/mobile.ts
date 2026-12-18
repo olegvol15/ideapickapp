@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 import type { Competitor } from '@/types';
 import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 
@@ -224,7 +225,10 @@ export async function searchGooglePlay(query: string): Promise<Competitor[]> {
         include_raw_content: false,
       }),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      logger.warn({ status: res.status }, 'Tavily search failed');
+      return [];
+    }
 
     const data = await res.json();
     return (data.results ?? [])

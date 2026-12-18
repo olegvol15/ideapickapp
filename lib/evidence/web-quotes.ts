@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 import type { PainQuote } from '@/lib/schemas';
 import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 import type { EvidenceSource } from '@/types/validate.types';
@@ -201,7 +202,10 @@ async function searchOne(
           : {}),
       }),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      logger.warn({ status: res.status }, 'Tavily search failed');
+      return [];
+    }
     const data = await res.json();
     return data.results ?? [];
   } catch {

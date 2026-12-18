@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 import {
   fetchAppStoreApps,
@@ -115,7 +116,10 @@ async function collectWebOpinions(name: string): Promise<OpinionMaterial[]> {
         include_raw_content: false,
       }),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      logger.warn({ status: res.status }, 'Tavily search failed');
+      return [];
+    }
 
     const data = await res.json();
     const results: Array<{ url: string; content: string }> =
