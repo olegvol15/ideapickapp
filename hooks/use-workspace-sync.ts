@@ -19,7 +19,7 @@ export function useWorkspaceSync(
   const hydrateWorkspace = useWorkspaceStore((s) => s.hydrateWorkspace);
 
   const readyToSaveRef = useRef(false);
-  const skipNextSaveRef = useRef(false);
+  const hydratingRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevSnapshotRef = useRef<WorkspaceSnapshot>({
     tasks: undefined,
@@ -36,11 +36,21 @@ export function useWorkspaceSync(
     const rawTasks = s.todos[ideaId];
     const rawContent = s.contentItems[ideaId];
 
+    // Zustand notifies subscribers synchronously, so the flag covers exactly the
+    // hydration write and never swallows a later user edit.
+    const hydrateWithoutSave = (...args: Parameters<typeof hydrateWorkspace>) => {
+      hydratingRef.current = true;
+      try {
+        hydrateWorkspace(...args);
+      } finally {
+        hydratingRef.current = false;
+      }
+    };
+
     // The DB copy wins so a stale local copy on another device can't overwrite it.
     if (remote) {
       readyToSaveRef.current = true;
-      skipNextSaveRef.current = true;
-      hydrateWorkspace(
+      hydrateWithoutSave(
         ideaId,
         remote.tasks_json,
         remote.content_json,
@@ -54,8 +64,7 @@ export function useWorkspaceSync(
     const tasks = rawTasks ?? [];
     const content = rawContent ?? [];
     readyToSaveRef.current = true;
-    skipNextSaveRef.current = true;
-    hydrateWorkspace(ideaId, tasks, content, idea);
+    hydrateWithoutSave(ideaId, tasks, content, idea);
     upsertWorkspace({ slug: ideaId, title: idea.title, idea, tasks, content });
   }, [userId, idea, remote, ideaId, hydrateWorkspace, upsertWorkspace]);
 
@@ -63,10 +72,7 @@ export function useWorkspaceSync(
   useEffect(() => {
     if (!userId || !idea) return;
     const unsubscribe = useWorkspaceStore.subscribe(() => {
-      if (!readyToSaveRef.current || skipNextSaveRef.current) {
-        skipNextSaveRef.current = false;
-        return;
-      }
+      if (!readyToSaveRef.current || hydratingRef.current) return;
       const s = useWorkspaceStore.getState();
       const tasks = s.todos[ideaId];
       const content = s.contentItems[ideaId];
