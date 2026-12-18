@@ -1,4 +1,4 @@
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import { buildOpportunityGapMessages } from '@/prompts/validate.prompts';
 import { OpportunityGapLLMSchema } from '@/lib/schemas';
 import type { OpportunityGap, PainEvidenceResult } from '@/lib/schemas';
@@ -25,7 +25,7 @@ export async function generateOpportunityGap(
     if (!gapDigest) return null;
 
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: AI_MODEL,
       messages: buildOpportunityGapMessages({
         description: params.description,
         productType: params.productType,

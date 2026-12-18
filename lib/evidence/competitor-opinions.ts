@@ -1,3 +1,4 @@
+import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 import {
   fetchAppStoreApps,
   fetchAppStoreReviews,
@@ -103,6 +104,7 @@ async function collectWebOpinions(name: string): Promise<OpinionMaterial[]> {
   try {
     const res = await fetch(TAVILY_URL, {
       method: 'POST',
+      signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         api_key: key,

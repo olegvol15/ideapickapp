@@ -1,4 +1,5 @@
 import type { PainQuote } from '@/lib/schemas';
+import { EXTERNAL_FETCH_TIMEOUT_MS } from '@/lib/fetch-timeout';
 import type { EvidenceSource } from '@/types/validate.types';
 import {
   fetchRedditCommentsForThreads,
@@ -186,6 +187,7 @@ async function searchOne(
   try {
     const res = await fetch(TAVILY_URL, {
       method: 'POST',
+      signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         api_key: key,

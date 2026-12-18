@@ -1,4 +1,4 @@
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import { buildQuickValidateMessages } from '@/prompts/quick-validate.prompts';
 import { QuickValidateResultSchema } from '@/lib/schemas';
 import type { QuickValidateResult } from '@/lib/schemas';
@@ -10,7 +10,7 @@ export async function runQuickValidate(
   problem: string,
 ): Promise<QuickValidateResult> {
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages: buildQuickValidateMessages(description, audience, problem),
     temperature: 0.4,
     max_tokens: 400,

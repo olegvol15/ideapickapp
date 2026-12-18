@@ -1,4 +1,4 @@
-import { openai } from '@/lib/openai';
+import { openai, AI_MODEL } from '@/lib/openai';
 import {
   buildCompetitorListMessages,
   buildCompetitorOpinionMessages,
@@ -36,7 +36,7 @@ async function completeJson(
   maxTokens: number
 ): Promise<unknown> {
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages,
     temperature,
     max_tokens: maxTokens,

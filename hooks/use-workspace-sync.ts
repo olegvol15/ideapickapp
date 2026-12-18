@@ -36,15 +36,17 @@ export function useWorkspaceSync(
     const rawTasks = s.todos[ideaId];
     const rawContent = s.contentItems[ideaId];
 
+    // The DB copy wins so a stale local copy on another device can't overwrite it.
     if (remote) {
-      const localEmpty = !rawTasks?.length && !rawContent?.length;
-      if (localEmpty) {
-        readyToSaveRef.current = true;
-        skipNextSaveRef.current = true;
-        hydrateWorkspace(ideaId, remote.tasks_json, remote.content_json, remote.idea_json);
-        return;
-      }
       readyToSaveRef.current = true;
+      skipNextSaveRef.current = true;
+      hydrateWorkspace(
+        ideaId,
+        remote.tasks_json,
+        remote.content_json,
+        remote.idea_json,
+        remote.title
+      );
       return;
     }
 
