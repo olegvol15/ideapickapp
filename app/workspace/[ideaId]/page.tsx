@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { useWorkspaceStore } from '@/stores/workspace.store';
 import { useWorkspace } from '@/hooks/use-workspaces';
 import { useWorkspaceSync } from '@/hooks/use-workspace-sync';
 import { useAuth } from '@/context/auth';
+import { useIsClient } from '@/hooks/use-is-client';
 import type { Idea } from '@/types';
 
 export default function WorkspacePage() {
@@ -19,8 +20,7 @@ export default function WorkspacePage() {
 
   // Defer persisted client-only data until after mount to avoid SSR hydration mismatch.
   // Zustand persist reads localStorage synchronously, causing server/client divergence.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useIsClient();
 
   const _storeIdea = useWorkspaceStore((s) => s.workspaceIdeas[ideaId] ?? null);
   const setWorkspaceIdea = useWorkspaceStore((s) => s.setWorkspaceIdea);

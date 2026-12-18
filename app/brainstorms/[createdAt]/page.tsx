@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { ResultsTabs } from '@/components/ResultsTabs';
@@ -16,48 +16,34 @@ import type { GenerateResponse } from '@/types';
 export default function BrainstormPage() {
   const { createdAt } = useParams<{ createdAt: string }>();
   const router = useRouter();
-  const { user } = useAuth();
-  const [entry, setEntry] = useState<PersistedResearch | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  const { user, loading: authLoading } = useAuth();
 
   const localHistory = useResearchStore((s) => s.localHistory);
   const { data: dbGenerations, isFetched: dbFetched } = useGetGenerations(
     user?.id
   );
 
-  useEffect(() => {
-    // Try local history first (timestamp-based ID)
+  const entry = useMemo((): PersistedResearch | null => {
     const id = Number(createdAt);
     if (!Number.isNaN(id) && id > 0) {
-      const found = localHistory.find((e) => e.createdAt === id) ?? null;
-      if (found) {
-        setEntry(found);
-        return;
-      }
+      const found = localHistory.find((e) => e.createdAt === id);
+      if (found) return found;
     }
-
-    // Try DB history (UUID-based ID)
-    if (!user) {
-      setNotFound(true);
-      return;
-    }
-    if (!dbFetched) return;
 
     const row = dbGenerations?.find((g) => g.id === createdAt);
-    if (row) {
-      setEntry({
-        prompt: row.prompt,
-        productType: (row.product_type ??
-          '') as PersistedResearch['productType'],
-        difficulty: (row.difficulty ?? '') as PersistedResearch['difficulty'],
-        result: row.result_json as GenerateResponse,
-        generationId: row.id,
-        createdAt: new Date(row.created_at).getTime(),
-      });
-    } else {
-      setNotFound(true);
-    }
-  }, [createdAt, localHistory, user, dbFetched, dbGenerations]);
+    if (!row) return null;
+    return {
+      prompt: row.prompt,
+      productType: (row.product_type ?? '') as PersistedResearch['productType'],
+      difficulty: (row.difficulty ?? '') as PersistedResearch['difficulty'],
+      result: row.result_json as GenerateResponse,
+      generationId: row.id,
+      createdAt: new Date(row.created_at).getTime(),
+    };
+  }, [createdAt, localHistory, dbGenerations]);
+
+  const notFound =
+    !entry && !authLoading && (!user || dbFetched);
 
   if (notFound) {
     return (

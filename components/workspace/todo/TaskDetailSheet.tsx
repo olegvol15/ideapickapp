@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -75,10 +75,13 @@ export function TaskDetailSheet({ ideaId }: TaskDetailSheetProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  const [prevTaskId, setPrevTaskId] = useState(selectedTaskId);
+
+  if (selectedTaskId !== prevTaskId) {
+    setPrevTaskId(selectedTaskId);
     setEditing(false);
     setConfirmDelete(false);
-  }, [selectedTaskId]);
+  }
 
   function enterEdit() {
     if (!task) return;

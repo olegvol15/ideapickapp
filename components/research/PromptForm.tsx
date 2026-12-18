@@ -41,11 +41,14 @@ export function PromptForm() {
     setGuestRateLimited,
   } = useResearchStore();
 
-  const { handleGenerate, handleCancel, handleClear, isGenerating, errorMsg } =
+  const { handleGenerate, handleCancel, isGenerating, errorMsg } =
     useResearch(user?.id);
 
   const handleGenerateRef = useRef(handleGenerate);
-  handleGenerateRef.current = handleGenerate;
+  // Must run before the auto-generate effect below so it calls the latest handler.
+  useEffect(() => {
+    handleGenerateRef.current = handleGenerate;
+  });
 
   useEffect(() => {
     if (!autoGenerate) return;

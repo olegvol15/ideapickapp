@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { RoadmapCanvas } from '@/components/roadmap/RoadmapCanvas';
@@ -8,47 +8,36 @@ import { Button } from '@/components/ui/button';
 import { getPlan, setPlan, loadRoadmapState } from '@/services/storage.service';
 import { useAuth } from '@/context/auth';
 import { useGetRoadmap } from '@/hooks/use-roadmaps';
+import { useIsClient } from '@/hooks/use-is-client';
 import type { Idea } from '@/types';
 
 export default function RoadmapPage() {
   const { ideaId } = useParams<{ ideaId: string }>();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const [idea, setIdea] = useState<Idea | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  const isClient = useIsClient();
 
-  // Read sessionStorage before first paint
-  useLayoutEffect(() => {
-    const cached = getPlan(ideaId);
-    if (cached) setIdea(cached);
-  }, [ideaId]);
+  const cachedIdea = useMemo(
+    () => (isClient ? getPlan(ideaId) : null),
+    [ideaId, isClient]
+  );
 
   // DB load via React Query (skip when session cache or auth still resolving)
   const { data: dbRoadmap, isFetched: dbFetched } = useGetRoadmap(
     ideaId,
     user?.id,
     {
-      enabled: !idea && !authLoading,
+      enabled: isClient && !cachedIdea && !authLoading,
     }
   );
 
+  const idea: Idea | null = cachedIdea ?? dbRoadmap?.idea ?? null;
+  const notFound =
+    isClient && !idea && !authLoading && (!user || dbFetched);
+
   useEffect(() => {
-    if (idea || authLoading) return;
-
-    if (!user) {
-      setNotFound(true);
-      return;
-    }
-
-    if (!dbFetched) return;
-
-    if (dbRoadmap) {
-      setPlan(dbRoadmap.idea);
-      setIdea(dbRoadmap.idea);
-    } else {
-      setNotFound(true);
-    }
-  }, [idea, user, authLoading, dbFetched, dbRoadmap]);
+    if (!cachedIdea && dbRoadmap) setPlan(dbRoadmap.idea);
+  }, [cachedIdea, dbRoadmap]);
 
   if (notFound) {
     return (
