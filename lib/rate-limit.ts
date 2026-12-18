@@ -46,10 +46,17 @@ export const LIMITS = {
   },
 } satisfies Record<string, LimitProfile>;
 
+const DEFAULT_GUEST_DAILY_BUDGET = 40;
+
+export function parseGuestBudget(raw: string | undefined): number {
+  const value = Number.parseInt(raw ?? '', 10);
+  return Number.isInteger(value) && value >= 0 ? value : DEFAULT_GUEST_DAILY_BUDGET;
+}
+
 // Shared across every guest so a public demo has a hard daily ceiling on AI spend.
 export const guestBudgetLimiter = limiter(
   'rl:guest:budget',
-  Number(process.env.GUEST_DAILY_BUDGET ?? 40),
+  parseGuestBudget(process.env.GUEST_DAILY_BUDGET),
   '24 h'
 );
 
