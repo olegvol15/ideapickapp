@@ -7,6 +7,7 @@ import {
   upsertWorkspaceToDB,
   deleteWorkspaceFromDB,
   renameWorkspaceInDB,
+  type WorkspaceRow,
 } from '@/services/db/workspace.db';
 import { workspaceKeys } from '@/lib/api-keys';
 import type { Idea } from '@/types';
@@ -45,6 +46,22 @@ export function useUpsertWorkspace(userId: string | undefined) {
     }) => {
       if (!userId) return Promise.resolve();
       return upsertWorkspaceToDB({ userId, ...params });
+    },
+    // Reopening the workspace before this save lands must hydrate from the new
+    // values, not the cached pre-save row.
+    onMutate: (vars) => {
+      if (!userId) return;
+      queryClient.setQueryData<WorkspaceRow | null>(
+        workspaceKeys.bySlug(userId, vars.slug),
+        (row) =>
+          row && {
+            ...row,
+            title: vars.title,
+            idea_json: vars.idea,
+            tasks_json: vars.tasks,
+            content_json: vars.content,
+          }
+      );
     },
     onSuccess: (_data, vars) => {
       if (!userId) return;

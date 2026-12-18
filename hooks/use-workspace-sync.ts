@@ -21,6 +21,7 @@ export function useWorkspaceSync(
   const readyToSaveRef = useRef(false);
   const hydratingRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSaveRef = useRef<Parameters<typeof upsertWorkspace>[0] | null>(null);
   const prevSnapshotRef = useRef<WorkspaceSnapshot>({
     tasks: undefined,
     content: undefined,
@@ -83,19 +84,28 @@ export function useWorkspaceSync(
       prevSnapshotRef.current = { tasks, content, title };
 
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = setTimeout(() => {
-        upsertWorkspace({
-          slug: ideaId,
-          title: title ?? idea.title,
-          idea,
-          tasks: tasks ?? [],
-          content: content ?? [],
-        });
-      }, 800);
+      pendingSaveRef.current = {
+        slug: ideaId,
+        title: title ?? idea.title,
+        idea,
+        tasks: tasks ?? [],
+        content: content ?? [],
+      };
+      saveTimerRef.current = setTimeout(flushPendingSave, 800);
     });
+
+    function flushPendingSave() {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      const pending = pendingSaveRef.current;
+      pendingSaveRef.current = null;
+      if (pending) upsertWorkspace(pending);
+    }
+
+    // Leaving within the debounce window must still save the last edit.
     return () => {
       unsubscribe();
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      flushPendingSave();
     };
   }, [userId, ideaId, idea, upsertWorkspace]);
 }
