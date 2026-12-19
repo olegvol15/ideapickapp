@@ -22,11 +22,11 @@ export interface LimitProfile {
 export const LIMITS = {
   generate: {
     user: [limiter('rl:generate', 15, '1 h'), limiter('rl:generate:daily', 50, '24 h')],
-    guest: [limiter('rl:guest:generate', 3, '24 h')],
+    guest: [limiter('rl:guest:generate', 1, '24 h')],
   },
   validate: {
     user: [limiter('rl:validate', 30, '1 h'), limiter('rl:validate:daily', 100, '24 h')],
-    guest: [limiter('rl:guest:validate', 2, '24 h')],
+    guest: [limiter('rl:guest:validate', 1, '24 h')],
   },
   refine: {
     user: [limiter('rl:refine', 30, '1 h')],
