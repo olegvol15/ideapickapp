@@ -150,8 +150,9 @@ Route handlers authenticate, rate-limit, validate input and delegate to services
 3. Apply limits with `checkCallerLimits(caller, LIMITS.<route>)`.
 4. Delegate to a service; return JSON, or stream with `ndjsonResponse`.
 5. Throw `AppError` factories (`validation` 400, `authRequired` 401, `forbidden`
-   403, `notFound` 404, `rateLimit` 429, `ai`/`invalidAiResponse`/`internal`
-   500, `aiDisabled` 503). Wrap JSON handlers in `withErrorHandling`; streaming
+   403, `notFound` 404, `lengthRequired` 411, `payloadTooLarge` 413,
+   `rateLimit` 429, `ai`/`invalidAiResponse`/`internal` 500, `aiDisabled` 503).
+   Middleware rejections use the same `{ status, code, message, data }` body. Wrap JSON handlers in `withErrorHandling`; streaming
    routes use `toErrorResponse` before the stream starts.
 
 A new guest-capable route must be added to `PUBLIC_API_ROUTES` and get guest

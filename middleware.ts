@@ -36,6 +36,20 @@ const PUBLIC_API_ROUTES = new Set([
   '/api/health',
 ]);
 
+// Same body shape as route handlers (lib/errors/api-handler.ts) so the client
+// handles middleware rejections like any other API error.
+function apiError(err: AppError): NextResponse {
+  return NextResponse.json(
+    {
+      status: 'error',
+      code: err.errorCode,
+      message: err.message,
+      data: err.payload,
+    },
+    { status: err.statusCode, headers: err.headers }
+  );
+}
+
 export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
 
@@ -81,31 +95,21 @@ export async function middleware(request: NextRequest) {
 
   // Every app API route except /api/health calls the AI provider.
   if (isApiRoute && pathname !== '/api/health' && isAiDisabled()) {
-    const err = AppError.aiDisabled();
-    return NextResponse.json(
-      { status: 'error', code: err.errorCode, message: err.message, data: {} },
-      { status: err.statusCode }
-    );
+    return apiError(AppError.aiDisabled());
   }
 
   if (isApiRoute && BODY_METHODS.has(request.method)) {
     const declared = Number(request.headers.get('content-length') ?? NaN);
     if (!Number.isFinite(declared)) {
-      return NextResponse.json(
-        { error: 'Content-Length required' },
-        { status: 411 }
-      );
+      return apiError(AppError.lengthRequired());
     }
     if (declared > MAX_BODY_BYTES) {
-      return NextResponse.json(
-        { error: 'Request body too large' },
-        { status: 413 }
-      );
+      return apiError(AppError.payloadTooLarge());
     }
   }
 
   if (!user && isApiRoute && !PUBLIC_API_ROUTES.has(pathname)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return apiError(AppError.authRequired());
   }
 
   const PROTECTED_PAGES = ['/ideas', '/workspace', '/roadmap'];
