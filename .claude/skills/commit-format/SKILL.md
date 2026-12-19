@@ -1,25 +1,10 @@
 ---
 name: commit-format
-description: Writes concise, structured git commit messages using Conventional Commits. Use when committing code changes.
+description: Writes git commit messages in this repo's Conventional Commits format. Use when committing code changes.
 ---
 
-When writing a git commit message:
-
-1. Run `git diff --cached` to see the changes staged for commit
-2. Write a commit message following this format:
-
-<type>(<scope>): <short summary in imperative mood>
-
-## Why
-
-Brief explanation of the motivation behind this change.
-
-## Context
-
-- Bullet points of specific technical implementation details
-- Mention any breaking changes or migration requirements
-- Reference issue numbers if applicable (e.g., Refs: #123)
-
-## Impact
-
-Summary of how this affects the system or the end-user
+1. Run `git diff --cached` to see what is staged.
+2. Read the "Commits" section of `AGENTS.md` at the repo root and follow it:
+   `<type>(<scope>): <summary>` with the types and scopes listed there.
+3. Add a body only when the reason for the change isn't obvious from the
+   summary; explain why, not which files changed.
