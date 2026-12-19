@@ -1,3 +1,4 @@
+import { evidenceScore } from '@/lib/validate/score-tier';
 import { truncateAtWord } from '@/lib/evidence/quote-pool';
 import type { PainEvidenceResult } from '@/lib/schemas';
 
@@ -16,7 +17,7 @@ export function buildEvidenceDigest(
 
   lines.push(`Problem we searched for: "${result.problem}"`);
 
-  if (result.score != null && result.scoreBreakdown) {
+  if (evidenceScore(result) != null && result.scoreBreakdown) {
     const b = result.scoreBreakdown;
     lines.push(
       `Idea score: ${result.score}/100 (problem strength ${b.problemStrength}, ` +

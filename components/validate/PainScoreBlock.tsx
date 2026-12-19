@@ -41,6 +41,23 @@ function saturationColor(value: number): string {
   return 'text-emerald-400';
 }
 
+export function NoEvidenceBlock() {
+  return (
+    <div className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card/60 px-6 py-7 text-center">
+      <span className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground/50">
+        Idea score
+      </span>
+      <span className="text-2xl font-bold text-muted-foreground">
+        Not enough evidence
+      </span>
+      <span className="max-w-xs text-sm text-muted-foreground/70">
+        No public complaints matched this idea, so there is nothing to score.
+        Try describing the problem the way users would.
+      </span>
+    </div>
+  );
+}
+
 export function PainScoreBlock({ score, breakdown }: PainScoreBlockProps) {
   const verdict = scoreVerdict(score);
 

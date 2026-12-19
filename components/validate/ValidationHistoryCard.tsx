@@ -62,7 +62,7 @@ export function ValidationHistoryCard({
       <div className="flex items-center gap-2">
         {isPainEvidenceResult(result) ? (
           <>
-            {result.score != null && (
+            {result.totalQuotes > 0 && result.score != null && (
               <span
                 className={cn(
                   'rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums',
@@ -70,6 +70,11 @@ export function ValidationHistoryCard({
                 )}
               >
                 {result.score}/100
+              </span>
+            )}
+            {result.totalQuotes === 0 && (
+              <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                No evidence
               </span>
             )}
             <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold tabular-nums text-primary">
