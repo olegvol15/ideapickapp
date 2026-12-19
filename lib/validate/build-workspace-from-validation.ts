@@ -1,4 +1,4 @@
-import { scoreTier } from '@/lib/validate/score-tier';
+import { evidenceScore, scoreTier } from '@/lib/validate/score-tier';
 import type { ActionPlan, PainEvidenceResult } from '@/lib/schemas';
 import type { Idea, SignalLevel } from '@/types';
 import type { NewTask } from '@/types/workspace.types';
@@ -38,10 +38,10 @@ export function buildIdeaFromValidation(
     techStack: [],
     firstUsers: [],
     difficulty: 'Medium',
-    marketDemand: demandFromScore(result.score),
+    marketDemand: demandFromScore(evidenceScore(result)),
     competitionLevel: competitionFromCount(result.competitors?.length ?? 0),
     monetizationPotential: 'Medium',
-    confidence: result.score ?? 50,
+    confidence: evidenceScore(result) ?? 50,
   };
 }
 
