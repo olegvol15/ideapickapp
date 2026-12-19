@@ -18,6 +18,7 @@ type Mode = 'signin' | 'signup' | 'forgot';
 interface AuthFormProps {
   onSuccess?: () => void;
   defaultMode?: Mode;
+  initialError?: string | null;
 }
 
 type SignInData = z.infer<typeof SignInSchema>;
@@ -33,12 +34,16 @@ const headings: Record<Mode, { title: string; sub: string }> = {
   forgot: { title: 'Reset your password', sub: 'Enter your email to receive a reset link' },
 };
 
-export function AuthForm({ onSuccess, defaultMode = 'signin' }: AuthFormProps) {
+export function AuthForm({
+  onSuccess,
+  defaultMode = 'signin',
+  initialError = null,
+}: AuthFormProps) {
   const router = useRouter();
   const { signIn, signUp, signInWithGoogle, resetPasswordForEmail } = useAuth();
 
   const [mode, setMode] = useState<Mode>(defaultMode);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
