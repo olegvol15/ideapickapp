@@ -83,7 +83,7 @@ Onboarding is an authenticated multi-phase flow. It gathers intent, interests, a
 
 ## API routes
 
-Application API routes accept `POST` requests, except the cron-only `GET /api/health`. `/api/generate`, `/api/validate`, `/api/refine`, `/api/roadmap`, `/api/roadmap/expand` and `/api/content` accept guests; middleware requires a Supabase session for every other route under `/api/` except `/api/auth/`. When `AI_DISABLED` is `true`, middleware answers every application API route except `/api/health` with `503` (`AI_DISABLED`) before any AI call. Body-carrying requests must declare `Content-Length`; anything over 100 KiB gets `413`.
+Application API routes accept `POST` requests, except the cron-only `GET /api/health`. `/api/generate`, `/api/validate` and `/api/refine` accept guests; the workspace routes (`/api/roadmap`, `/api/roadmap/expand`, `/api/content`) do not, and middleware requires a Supabase session for every other route under `/api/` except `/api/auth/`. When `AI_DISABLED` is `true`, middleware answers every application API route except `/api/health` with `503` (`AI_DISABLED`) before any AI call. Body-carrying requests must declare `Content-Length`; anything over 100 KiB gets `413`.
 
 | Route | Response | Purpose |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ Every table enables row-level security. Policies compare `auth.uid()` with `user
 
 - Supabase SSR clients share auth cookies between middleware, Server Components, route handlers, and the browser.
 - Middleware refreshes the authenticated user on each matched request.
-- `/ideas` and `/onboarding` have page-level redirects; API authentication is broader and applies to all application API routes.
+- `/ideas`, `/workspace…`, `/roadmap…` and `/onboarding` redirect signed-out visitors to `/auth`. The UI opens the sign-in dialog when a guest tries to create a workspace.
 - API requests declaring a body larger than 100 KiB receive `413` before reaching a handler.
 - Each response receives a Content Security Policy with a fresh nonce. The policy restricts scripts, frames, objects, connections, and form submissions.
 - The OpenAI key, Upstash token, Tavily key, and optional Supabase service-role key are server-side credentials. Only variables prefixed with `NEXT_PUBLIC_` may be included in the browser bundle.

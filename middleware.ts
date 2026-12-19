@@ -33,9 +33,6 @@ const PUBLIC_API_ROUTES = new Set([
   '/api/generate',
   '/api/validate',
   '/api/refine',
-  '/api/roadmap',
-  '/api/roadmap/expand',
-  '/api/content',
   '/api/health',
 ]);
 
@@ -111,7 +108,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const PROTECTED_PAGES = ['/ideas'];
+  const PROTECTED_PAGES = ['/ideas', '/workspace', '/roadmap'];
   if (
     !user &&
     PROTECTED_PAGES.some((p) => request.nextUrl.pathname.startsWith(p))

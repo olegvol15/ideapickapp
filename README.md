@@ -84,7 +84,7 @@ If Google sign-in is needed, enable the Google provider in Supabase Auth and add
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Signed-out visitors can brainstorm, validate, refine, build roadmaps and draft content in demo mode, limited per IP and by a shared daily budget. Signing in raises the limits and saves history and workspaces. Onboarding still requires an account.
+Open [http://localhost:3000](http://localhost:3000). Signed-out visitors can brainstorm, validate and refine ideas in demo mode, limited per IP and by a shared daily budget. Workspaces (tasks, content drafts, roadmaps) and onboarding require an account; signing in also raises the limits and saves history.
 
 ## Commands
 

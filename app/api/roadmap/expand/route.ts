@@ -12,6 +12,7 @@ import type { ExpandRequest, RoadmapGraph } from '@/types/roadmap.types';
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const caller = await resolveCaller(req);
+  if (caller.isGuest) throw AppError.authRequired();
 
   let body: ExpandRequest;
   try {

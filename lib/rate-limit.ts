@@ -18,7 +18,8 @@ export interface LimitProfile {
   guest: Ratelimit[];
 }
 
-// Signed-in limits are per user; guest limits are per IP.
+// Signed-in limits are per user; guest limits are per IP. Workspace routes
+// (content, roadmap, expand) are sign-in only, so they have no guest limits.
 export const LIMITS = {
   generate: {
     user: [limiter('rl:generate', 15, '1 h'), limiter('rl:generate:daily', 50, '24 h')],
@@ -34,15 +35,15 @@ export const LIMITS = {
   },
   content: {
     user: [limiter('rl:content', 30, '1 h')],
-    guest: [limiter('rl:guest:content', 10, '24 h')],
+    guest: [],
   },
   roadmap: {
     user: [limiter('rl:roadmap', 20, '1 h')],
-    guest: [limiter('rl:guest:roadmap', 5, '24 h')],
+    guest: [],
   },
   expand: {
     user: [limiter('rl:expand', 40, '1 h')],
-    guest: [limiter('rl:guest:expand', 15, '24 h')],
+    guest: [],
   },
 } satisfies Record<string, LimitProfile>;
 
