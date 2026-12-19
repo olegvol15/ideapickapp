@@ -83,7 +83,7 @@ Onboarding is an authenticated multi-phase flow. It gathers intent, interests, a
 
 ## API routes
 
-Application API routes accept `POST` requests, except the cron-only `GET /api/health`. `/api/generate`, `/api/validate`, `/api/refine`, `/api/roadmap`, `/api/roadmap/expand` and `/api/content` accept guests; middleware requires a Supabase session for every other route under `/api/` except `/api/auth/`. Body-carrying requests must declare `Content-Length`; anything over 100 KiB gets `413`.
+Application API routes accept `POST` requests, except the cron-only `GET /api/health`. `/api/generate`, `/api/validate`, `/api/refine`, `/api/roadmap`, `/api/roadmap/expand` and `/api/content` accept guests; middleware requires a Supabase session for every other route under `/api/` except `/api/auth/`. When `AI_DISABLED` is `true`, middleware answers every application API route except `/api/health` with `503` (`AI_DISABLED`) before any AI call. Body-carrying requests must declare `Content-Length`; anything over 100 KiB gets `413`.
 
 | Route | Response | Purpose |
 | --- | --- | --- |

@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseEnv } from '@/lib/supabase/config';
+import { isAiDisabled } from '@/lib/ai-flag';
+import { AppError } from '@/lib/errors/app-error';
 
 function buildCsp(nonce: string): string {
   const isDev = process.env.NODE_ENV === 'development';
@@ -79,6 +81,15 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isApiRoute =
     pathname.startsWith('/api/') && !pathname.startsWith('/api/auth/');
+
+  // Every app API route except /api/health calls the AI provider.
+  if (isApiRoute && pathname !== '/api/health' && isAiDisabled()) {
+    const err = AppError.aiDisabled();
+    return NextResponse.json(
+      { status: 'error', code: err.errorCode, message: err.message, data: {} },
+      { status: err.statusCode }
+    );
+  }
 
   if (isApiRoute && BODY_METHODS.has(request.method)) {
     const declared = Number(request.headers.get('content-length') ?? NaN);

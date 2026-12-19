@@ -57,6 +57,7 @@ cp .env.example .env.local
 | `UPSTASH_REDIS_REST_TOKEN` | Yes | Upstash Redis REST credential. |
 | `TAVILY_API_KEY` | Recommended | Enables web discovery. Some discovery paths degrade to empty evidence when omitted. |
 | `OPENAI_MODEL` | No | OpenAI model for every AI call. Defaults to `gpt-4o-mini`. |
+| `AI_DISABLED` | No | Set to `true` to turn off every AI feature; AI requests get `503` with a "temporarily disabled" message. Redeploy after changing it. |
 | `GUEST_DAILY_BUDGET` | No | Total AI calls per day shared by all signed-out visitors. Defaults to 40. |
 | `CRON_SECRET` | Production | Bearer secret Vercel Cron sends to `/api/health`, which keeps the free Supabase project from pausing. |
 | `NEXT_PUBLIC_API_URL` | No | API base URL. Leave empty to use the app's same-origin `/api` routes. |

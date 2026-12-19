@@ -74,6 +74,14 @@ export class AppError extends Error {
     );
   }
 
+  static aiDisabled(): AppError {
+    return new AppError(
+      'AI features are temporarily disabled. Please try again later.',
+      503,
+      ErrorCode.AI_DISABLED
+    );
+  }
+
   static ai(message = 'AI request failed. Please try again.'): AppError {
     return new AppError(message, 500, ErrorCode.AI_ERROR, {
       isOperational: false,
