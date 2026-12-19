@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { AuthGate, useAuthGate } from '@/components/auth/AuthGate';
+import { useAuth } from '@/context/auth';
 import { SectionHeading } from './SectionHeading';
 import { PlanSectionHeader } from './PlanSectionHeader';
 import { NextMovesRoadmap } from './NextMovesRoadmap';
@@ -41,6 +43,8 @@ export function ActionPlanSection({
 }: ActionPlanSectionProps) {
   const router = useRouter();
   const reduced = useReducedMotion();
+  const { user } = useAuth();
+  const authGate = useAuthGate();
 
   const rowMotion = (index: number) => ({
     initial: reduced ? false : { opacity: 0, y: 8 },
@@ -49,6 +53,10 @@ export function ActionPlanSection({
   });
 
   function handleGenerateWorkspace() {
+    if (!user) {
+      authGate.openGate();
+      return;
+    }
     const idea = buildIdeaFromValidation(result, title);
     const ideaId = setPlan(idea);
     const store = useWorkspaceStore.getState();
@@ -204,9 +212,13 @@ export function ActionPlanSection({
           <ArrowRight className="h-4 w-4" />
         </Button>
         <p className="text-xs text-muted-foreground/55">
-          Turns this plan into a workspace with tasks ready to go.
+          {user
+            ? 'Turns this plan into a workspace with tasks ready to go.'
+            : 'Sign in to turn this plan into a workspace with tasks ready to go.'}
         </p>
       </div>
+
+      <AuthGate open={authGate.open} onClose={authGate.closeGate} />
     </div>
   );
 }

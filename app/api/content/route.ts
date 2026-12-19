@@ -22,6 +22,7 @@ const BodySchema = z.object({
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const caller = await resolveCaller(req);
+  if (caller.isGuest) throw AppError.authRequired();
 
   let body: z.infer<typeof BodySchema>;
   try {

@@ -13,6 +13,7 @@ import type { RoadmapGraph } from '@/types/roadmap.types';
 
 export const POST = withErrorHandling(async (req: NextRequest) => {
   const caller = await resolveCaller(req);
+  if (caller.isGuest) throw AppError.authRequired();
 
   let idea: Idea;
   try {

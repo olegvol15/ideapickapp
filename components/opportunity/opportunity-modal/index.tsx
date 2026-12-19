@@ -84,6 +84,7 @@ export function OpportunityModal({ open, onClose }: OpportunityModalProps) {
 
   function handleBuildRoadmap() {
     if (!displayIdea) return;
+    if (!user) { setRequiresAuth(true); return; }
     const ideaId = setPlan(displayIdea);
     onClose();
     router.push(`/workspace/${ideaId}`);
