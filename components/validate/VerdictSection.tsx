@@ -1,5 +1,6 @@
 import { IdyAssessment } from './IdyAssessment';
-import { PainScoreBlock } from './PainScoreBlock';
+import { NoEvidenceBlock, PainScoreBlock } from './PainScoreBlock';
+import { evidenceScore } from '@/lib/validate/score-tier';
 import type { PainEvidenceResult } from '@/lib/schemas';
 
 interface VerdictSectionProps {
@@ -8,17 +9,20 @@ interface VerdictSectionProps {
 }
 
 export function VerdictSection({ result, revealId }: VerdictSectionProps) {
+  const score = evidenceScore(result);
   return (
     <div className="space-y-6">
       {result.assessment && (
         <IdyAssessment
           assessment={result.assessment}
-          score={result.score}
+          score={score}
           revealId={revealId}
         />
       )}
-      {result.score != null && (
-        <PainScoreBlock score={result.score} breakdown={result.scoreBreakdown} />
+      {score != null ? (
+        <PainScoreBlock score={score} breakdown={result.scoreBreakdown} />
+      ) : (
+        result.totalQuotes === 0 && <NoEvidenceBlock />
       )}
     </div>
   );

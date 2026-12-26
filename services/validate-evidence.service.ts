@@ -182,7 +182,8 @@ async function generatePainQueries(
       params.audience,
       params.problem
     ),
-    temperature: 0.3,
+    // Same idea, same queries: search luck is the only variance left in reruns.
+    temperature: 0,
     max_tokens: 400,
     response_format: { type: 'json_object' },
   });

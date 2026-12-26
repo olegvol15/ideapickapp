@@ -217,11 +217,5 @@ export function emptyResult(problemStatement: string): PainEvidenceResult {
       'No public complaints found for this problem — either the pain is rare or people describe it differently.',
     totalQuotes: 0,
     themes: [],
-    score: 0,
-    scoreBreakdown: {
-      problemStrength: 0,
-      complaintFrequency: 0,
-      audienceReachability: 0,
-    },
   };
 }
