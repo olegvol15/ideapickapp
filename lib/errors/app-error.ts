@@ -74,6 +74,14 @@ export class AppError extends Error {
     );
   }
 
+  static lengthRequired(): AppError {
+    return new AppError('Content-Length required', 411, ErrorCode.LENGTH_REQUIRED);
+  }
+
+  static payloadTooLarge(): AppError {
+    return new AppError('Request body too large', 413, ErrorCode.PAYLOAD_TOO_LARGE);
+  }
+
   static aiDisabled(): AppError {
     return new AppError(
       'AI features are temporarily disabled. Please try again later.',
